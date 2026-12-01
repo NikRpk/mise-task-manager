@@ -1,7 +1,8 @@
 'use client';
 
 import { useAuth } from '@/lib/auth-context';
-import { LogOut, Settings, MessageSquare } from 'lucide-react';
+import { buildBolmsoAccountUrl } from '@/components/bolmso-auth';
+import { LogOut, Settings, MessageSquare, User as UserIcon } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { logger } from '@/lib/logger';
@@ -69,6 +70,19 @@ export default function UserProfile() {
           </div>
 
           <div className="py-2">
+            <a
+              href={buildBolmsoAccountUrl({
+                app: 'mise',
+                nextUrl: typeof window !== 'undefined' ? window.location.href : undefined,
+              })}
+              onClick={() => setIsOpen(false)}
+              className="w-full flex items-center gap-3 px-4 py-2 hover:bg-gray-50 transition-colors"
+              style={{ color: 'var(--color-text)' }}
+            >
+              <UserIcon size={18} />
+              <span>Bolmsö Account</span>
+            </a>
+
             <button
               onClick={() => {
                 setIsOpen(false);

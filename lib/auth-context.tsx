@@ -2,7 +2,11 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User as SupabaseUser, AuthChangeEvent } from '@supabase/supabase-js';
-import { createClient } from './supabase/client';
+import {
+  createClient,
+  clearBrowserHostOnlySupabaseCookies,
+  getBolmsoUserProfile,
+} from './supabase/client';
 import { User } from '@/types';
 import { logger } from './logger';
 
@@ -38,22 +42,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
-      const { session } = data;
-      setSession(session);
-      setUser(toAppUser(session?.user ?? null));
+    let active = true;
+    clearBrowserHostOnlySupabaseCookies(true);
+
+    async function resolveSessionUser(nextSession: Session | null) {
+      if (!active) return;
+      setSession(nextSession);
+      if (!nextSession?.user) {
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+      const shared = await getBolmsoUserProfile(supabase, nextSession.user);
+      if (!active) return;
+      setUser(
+        shared
+          ? {
+              uid: shared.id,
+              email: shared.email,
+              displayName: shared.displayName,
+              photoURL: shared.avatarUrl,
+            }
+          : toAppUser(nextSession.user)
+      );
       setLoading(false);
+    }
+
+    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
+      void resolveSessionUser(data.session);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event: AuthChangeEvent, session: Session | null) => {
-        setSession(session);
-        setUser(toAppUser(session?.user ?? null));
-        setLoading(false);
+      (_event: AuthChangeEvent, nextSession: Session | null) => {
+        void resolveSessionUser(nextSession);
       }
     );
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
