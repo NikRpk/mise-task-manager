@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { clearBrowserHostOnlySupabaseCookies } from '@/lib/supabase/client';
 
 export interface BolmsoThemeOptions {
   app?: string;
@@ -32,7 +33,7 @@ export function resolveHubOrigin(explicitOrigin?: string): string {
   ) {
     return process.env.NEXT_PUBLIC_BOLMSO_HUB_URL.replace(/\/$/, '');
   }
-  return `https://${BOLMSO_ROOT}`;
+  return `https://www.${BOLMSO_ROOT}`;
 }
 
 let sharedClient: SupabaseClient | null = null;
@@ -48,6 +49,10 @@ export function getBolmsoSupabaseClient(): SupabaseClient | null {
       ? window.location.hostname.toLowerCase()
       : '';
   const isBolmso = host === BOLMSO_ROOT || host.endsWith(`.${BOLMSO_ROOT}`);
+
+  if (isBolmso) {
+    clearBrowserHostOnlySupabaseCookies(true);
+  }
 
   sharedClient = createBrowserClient(url, anonKey, {
     cookieOptions: {

@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User as SupabaseUser, AuthChangeEvent } from '@supabase/supabase-js';
-import { createClient } from './supabase/client';
+import { createClient, clearBrowserHostOnlySupabaseCookies } from './supabase/client';
 import { User } from '@/types';
 import { logger } from './logger';
 
@@ -38,6 +38,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
 
   useEffect(() => {
+    clearBrowserHostOnlySupabaseCookies(true);
     supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
       const { session } = data;
       setSession(session);

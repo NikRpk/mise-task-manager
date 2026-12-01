@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { buildBolmsoLoginUrl } from '@/components/bolmso-auth';
+import { clearBrowserHostOnlySupabaseCookies } from '@/lib/supabase/client';
 
 function LoginRedirectContent() {
   const { user, loading } = useAuth();
@@ -16,6 +17,8 @@ function LoginRedirectContent() {
       router.push('/');
       return;
     }
+
+    clearBrowserHostOnlySupabaseCookies(false);
 
     const rawNext = searchParams.get('next') || '/';
     const rawMode = searchParams.get('mode');
